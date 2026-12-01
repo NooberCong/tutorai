@@ -309,14 +309,18 @@ function useStrip(pet: Pet, clip: Pose | null): { url: string; n: number } | nul
   const sp = speciesById(pet.species)!;
   const stage = stageOf(pet);
   const wear = isDressed(pet.wear) ? pet.wear : undefined;
-  const key = clip && `${dressedKey(sp.id, stage, clip, pet.shiny, wear ?? {})}/film`;
+  // Read now, not inside the frame callback: `pet` is the live store object,
+  // and the frames render over later idle slices. A toggle meanwhile would
+  // otherwise draw the other colours into this key's strip, cached for good.
+  const shiny = pet.shiny;
+  const key = clip && `${dressedKey(sp.id, stage, clip, shiny, wear ?? {})}/film`;
   const n = clip ? frameCount(sp, clip) : 0;
   const [ready, setReady] = useState<{ key: string; url: string } | null>(null);
   useEffect(() => {
     if (!key || !clip) return;
     let live = true;
     void stripUrl(key, n, (i) =>
-      wear ? renderDressed(sp, stage, clip, pet.shiny, wear, i) : renderSpecies(sp, stage, clip, pet.shiny, i),
+      wear ? renderDressed(sp, stage, clip, shiny, wear, i) : renderSpecies(sp, stage, clip, shiny, i),
     ).then((url) => live && setReady({ key, url }));
     return () => {
       live = false;
